@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+.wikidoctor.toml
+.env
+.env.*
+wikidoctor-report.md
+wikidoctor-report.html
