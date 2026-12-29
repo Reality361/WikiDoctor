@@ -1,14 +1,35 @@
 # WikiDoctor
 
-**An offline CLI for auditing Markdown knowledge bases maintained by people and AI agents.**
+**An Agent Skill for auditing and maintaining Markdown knowledge bases, powered by a local CLI.**
 
-As notes, handbooks, and instructions accumulate, readers need to find the right pages from the index, agents need to know which instructions apply in each directory, and maintainers need to catch files that were added to Git by mistake.
+The [`knowledge-maintenance` Skill](.agents/skills/knowledge-maintenance/SKILL.md) guides Codex from a knowledge base audit to a verified repair. WikiDoctor runs the checks offline and reports findings by file and line. Codex reviews the evidence, proposes targeted fixes, and reruns the checks after authorized edits.
 
-WikiDoctor checks all of these in a single local scan. Its rules cover navigation, content quality, `AGENTS.md` coverage, and Git tracking. Reports point to the affected files and lines and suggest fixes for maintainers to review. The scan reads source files without modifying them.
+## Get started with the Skill
+
+Clone WikiDoctor and open the checkout as your Codex workspace.
+
+~~~console
+git clone https://github.com/Reality361/WikiDoctor.git
+cd WikiDoctor
+~~~
+
+Try this prompt in Codex.
+
+> Use `$knowledge-maintenance` to audit `examples/demo`. Verify the findings and propose the smallest useful fixes.
+
+The Skill lives in the repository's `.agents/skills/` discovery directory. Codex can run WikiDoctor from the checkout with Python 3.11 or newer. To use the Skill in another workspace, copy the full `knowledge-maintenance` directory into that workspace's `.agents/skills/` and install WikiDoctor so the `wikidoctor` command is on your PATH.
+
+## How the Skill works
+
+1. **Audit.** Read the knowledge base rules and configuration, then run a full audit or a focused check.
+2. **Diagnose.** Inspect the affected files and lines. Confirm what the evidence supports and flag findings that need a maintainer's judgment.
+3. **Repair and verify.** Apply authorized edits and rerun the relevant checks to verify the fix.
+
+The [validation guide](.agents/skills/knowledge-maintenance/references/validation.md) explains how to check the evidence and verify repairs.
+
+## Run WikiDoctor from the command line
 
 **Requirements** · Python 3.11+ · No third-party runtime dependencies · Git required for tracking checks
-
-## Generate your first report
 
 Run these commands from the project root using the bundled [example knowledge base](examples/demo/).
 
@@ -30,19 +51,6 @@ python -m pip install .
 wikidoctor --version
 ~~~
 
-## Use WikiDoctor with Codex
-
-The [knowledge-maintenance skill](.agents/skills/knowledge-maintenance/SKILL.md) gives Codex a workflow for auditing a knowledge base, reviewing findings, and verifying repairs with WikiDoctor.
-
-Clone the repository and open it as the Codex workspace. The skill lives in the repository-level `.agents/skills` discovery directory. It can be selected from the request or invoked explicitly with `$knowledge-maintenance`.
-
-~~~console
-git clone https://github.com/Reality361/WikiDoctor.git
-cd WikiDoctor
-~~~
-
-Try “Use $knowledge-maintenance to audit examples/demo and report any findings.” Codex can run the CLI directly from the checkout with Python 3.11 or newer. For use from another workspace, copy the entire `knowledge-maintenance` directory into `.agents/skills/` at that workspace root and install WikiDoctor so the `wikidoctor` command is on PATH.
-
 ## What WikiDoctor checks
 
 | Check | What it finds |
@@ -57,16 +65,16 @@ Try “Use $knowledge-maintenance to audit examples/demo and report any findings
 
 ```mermaid
 flowchart LR
-    Skill[Knowledge maintenance skill] --> CLI[WikiDoctor CLI]
-    CLI --> Scan
-    Input[Local files and configuration] --> Scan[Scan and parse Markdown]
-    Scan --> Checks[Run selected checks]
-    Git[Local Git index and ignore rules] --> Checks
-    Checks --> Findings[Findings and suggested fixes]
-    Findings --> Output[Terminal, Markdown, or HTML]
+    Request[Maintenance request] --> Skill[knowledge-maintenance Skill]
+    Skill --> CLI[WikiDoctor CLI]
+    Input[Local Markdown, config, and Git] --> CLI
+    CLI --> Findings[Findings and suggested fixes]
+    Findings --> Review[Agent reviews evidence]
+    Review -->|When authorized| Repair[Targeted edits]
+    Repair -->|Recheck| CLI
 ```
 
-The CLI selects the checks to run. Each check records its findings in the same format, so the terminal and file reports can show the same locations and suggested fixes.
+The Skill guides the maintenance workflow. The CLI runs the checks and produces reports for the agent, terminal users, and CI.
 
 ## Commands and reports
 
