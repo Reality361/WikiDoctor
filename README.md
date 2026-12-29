@@ -19,6 +19,10 @@ python -m wikidoctor report examples/demo --format html
 
 Open `wikidoctor-report.html` in your browser. To scan your own knowledge base, replace `examples/demo` with its path. Put paths that contain spaces in quotes.
 
+![WikiDoctor HTML report showing a broken link and an expired entry, with file locations and suggested fixes](docs/images/sample-report.png)
+
+*The screenshot uses a copy of the example knowledge base with a broken link and an expired entry added to show how findings appear.*
+
 To install the standalone command from source, run the following commands.
 
 ~~~console
@@ -35,6 +39,19 @@ wikidoctor --version
 | **Agent instructions** | Broken links in `AGENTS.md` files and directories without a nonempty `AGENTS.md` of their own or in an ancestor directory. |
 | **Content consistency and freshness** | Paragraphs that match after normalization, different values for the same named fact, expired entries, and entries overdue for review. |
 | **Credentials and Git tracking** | Suspected credentials in common text files, plus tracked files that match ignore rules or a configured list of files to keep out of Git. Credential findings show the category, path, and line number. |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Input[Local files and configuration] --> Scan[Scan and parse Markdown]
+    Scan --> Checks[Run selected checks]
+    Git[Local Git index and ignore rules] --> Checks
+    Checks --> Findings[Findings and suggested fixes]
+    Findings --> Output[Terminal, Markdown, or HTML]
+```
+
+The CLI selects the checks to run. Each check records its findings in the same format, so the terminal and file reports can show the same locations and suggested fixes.
 
 ## Commands and reports
 
