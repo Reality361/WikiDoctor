@@ -30,6 +30,19 @@ python -m pip install .
 wikidoctor --version
 ~~~
 
+## Use WikiDoctor with Codex
+
+The [knowledge-maintenance skill](.agents/skills/knowledge-maintenance/SKILL.md) gives Codex a workflow for auditing a knowledge base, reviewing findings, and verifying repairs with WikiDoctor.
+
+Clone the repository and open it as the Codex workspace. The skill lives in the repository-level `.agents/skills` discovery directory. It can be selected from the request or invoked explicitly with `$knowledge-maintenance`.
+
+~~~console
+git clone https://github.com/Reality361/WikiDoctor.git
+cd WikiDoctor
+~~~
+
+Try “Use $knowledge-maintenance to audit examples/demo and report any findings.” Codex can run the CLI directly from the checkout with Python 3.11 or newer. For use from another workspace, copy the entire `knowledge-maintenance` directory into `.agents/skills/` at that workspace root and install WikiDoctor so the `wikidoctor` command is on PATH.
+
 ## What WikiDoctor checks
 
 | Check | What it finds |
@@ -44,6 +57,8 @@ wikidoctor --version
 
 ```mermaid
 flowchart LR
+    Skill[Knowledge maintenance skill] --> CLI[WikiDoctor CLI]
+    CLI --> Scan
     Input[Local files and configuration] --> Scan[Scan and parse Markdown]
     Scan --> Checks[Run selected checks]
     Git[Local Git index and ignore rules] --> Checks
