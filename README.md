@@ -2,84 +2,88 @@
 
 **An offline CLI for auditing Markdown knowledge bases maintained by people and AI agents.**
 
-当笔记、手册和维护规则分散在多个目录，链接有效只是第一步。读者还需要能从索引找到相关页面，维护者需要知道各目录适用哪份规则，团队也需要在提交前识别可能误入版本库的资料。
+As notes, handbooks, and instructions accumulate, readers need to find the right pages from the index, agents need to know which instructions apply in each directory, and maintainers need to catch files that were added to Git by mistake.
 
-WikiDoctor 把这些检查集中到一次扫描里。它在本地运行，用确定性的规则检查 Markdown、索引、AGENTS.md 和 Git 跟踪状态，并在报告中列出问题位置和修复建议。扫描只读取源文件，修复由维护者确认后执行。
+WikiDoctor checks all of these in a single local scan. Its rules cover navigation, content quality, `AGENTS.md` coverage, and Git tracking. Reports point to the affected files and lines and suggest fixes for maintainers to review. The scan reads source files without modifying them.
 
-**运行要求** · Python 3.11+ · 无第三方运行依赖 · Git 跟踪检查需要安装 Git
+**Requirements** · Python 3.11+ · No third-party runtime dependencies · Git required for tracking checks
 
-## 两条命令生成第一份报告
+## Generate your first report
 
-在项目根目录运行。项目自带一个可以公开使用的[示例知识库](examples/demo/)。
+Run these commands from the project root using the bundled [example knowledge base](examples/demo/).
 
 ~~~console
 python -m wikidoctor scan examples/demo
 python -m wikidoctor report examples/demo --format html
 ~~~
 
-在浏览器打开 **wikidoctor-report.html**。检查自己的知识库时，把 **examples/demo** 换成目标目录，含空格的路径用引号括起来。也可以从源码安装独立命令。
+Open `wikidoctor-report.html` in your browser. To scan your own knowledge base, replace `examples/demo` with its path. Put paths that contain spaces in quotes.
+
+To install the standalone command from source, run the following commands.
 
 ~~~console
 python -m pip install .
 wikidoctor --version
 ~~~
 
-## 检查内容
+## What WikiDoctor checks
 
-| 检查项 | 报告中的发现 |
+| Check | What it finds |
 | --- | --- |
-| **链接与页面** | 失效或越界的相对链接、缺失的标题锚点、孤立页面和空白 Markdown 文件。 |
-| **索引覆盖** | 从索引出发，沿有效链接逐层检查哪些页面可以到达。能区分完全没有入链的孤立页，以及互相链接却未接入索引的页面。 |
-| **Agent 规则覆盖** | 检查规则页中的相对链接，并标记缺少本级或上级非空 **AGENTS.md** 的目录。 |
-| **内容一致性与时效** | 标记规范化后相同的段落、取值不同的同名事实字段，以及已过期或超过复核期限的日期字段。 |
-| **凭据和 Git 跟踪** | 在常见文本文件中提示疑似凭据，并检查当前仍被 Git 跟踪的忽略项和策略禁止项。凭据检查只报告类别、路径和行号。 |
+| **Links and pages** | Broken relative links, links that point outside the knowledge base, missing heading anchors, orphan pages, and empty Markdown files. |
+| **Index coverage** | Pages that cannot be reached from an index, including groups of pages that link to each other but have no path from an index. |
+| **Agent instructions** | Broken links in `AGENTS.md` files and directories without a nonempty `AGENTS.md` of their own or in an ancestor directory. |
+| **Content consistency and freshness** | Paragraphs that match after normalization, different values for the same named fact, expired entries, and entries overdue for review. |
+| **Credentials and Git tracking** | Suspected credentials in common text files, plus tracked files that match ignore rules or a configured list of files to keep out of Git. Credential findings show the category, path, and line number. |
 
-## 命令与报告
+## Commands and reports
 
-| 命令 | 用途 |
+| Command | Purpose |
 | --- | --- |
-| **wikidoctor scan [目录]** | 在终端运行全部检查。 |
-| **wikidoctor check-links [目录]** | 单独检查相对链接和标题锚点。 |
-| **wikidoctor duplicates [目录]** | 单独检查重复段落。 |
-| **wikidoctor report [目录] --format html** | 生成 HTML 报告，列出检查项、文件位置和修复建议。 |
+| `wikidoctor scan [directory]` | Run all checks and print the findings in the terminal. |
+| `wikidoctor check-links [directory]` | Check relative links and heading anchors. |
+| `wikidoctor duplicates [directory]` | Find repeated paragraphs. |
+| `wikidoctor report [directory] --format html` | Generate an HTML report with findings, locations, and suggested fixes. |
 
-省略目录时扫描当前目录。**report** 默认为 Markdown，也可显式指定 **--format markdown**。默认报告名为 **wikidoctor-report.md** 或 **wikidoctor-report.html**，写入当前目录。用 **--output** 指定新文件，或用 **--output -** 输出到终端。若目标文件已存在，请换一个路径。
+Omit the directory to scan the current directory. The `report` command generates Markdown by default. Reports are written to the current directory as `wikidoctor-report.md` or `wikidoctor-report.html`. Use `--output` to choose a new file or `--output -` to print the report to standard output. If the destination already exists, choose another filename.
 
-默认在发现错误时返回退出码 **1**。用 **--fail-on warning** 可让提醒也导致失败，用 **--fail-on none** 可在发现问题时照常生成报告并返回 **0**。配置、参数或输出错误返回 **2**。
+By default, findings classified as errors produce exit code `1`. Use `--fail-on warning` to include warnings in that threshold or `--fail-on none` to return `0` regardless of findings. Invalid arguments, configuration errors, and output failures return `2`.
 
-## 配置检查规则
+## Configuration
 
-按需在目标知识库根目录创建 **.wikidoctor.toml**。以下均为可选项。
+Create an optional `.wikidoctor.toml` file in the root of the knowledge base you want to scan. Set `index` to the actual filename of your entry page.
 
 ~~~toml
-index = ["知识索引.md"]
+index = ["index.md"]
 exclude = ["archive", "imports/drafts"]
 require_agents = true
 duplicate_min_chars = 40
 stale_after_days = 365
 
-# 自定义列表会替换内置的 Git 跟踪限制。
+# This list replaces the default Git tracking rules.
 git_blocked = [".env", ".env.*", "*.pem", "*.key", "*.pdf", "private/*", "raw/*"]
 git_allowed = [".env.example", ".env.sample"]
 ~~~
 
-- 省略 **index** 时，依次尝试根目录下的 **知识索引.md**、**index.md**、**README.md**、**目录.md** 和 **首页.md**，采用第一个可读的入口。设为 **[]** 可关闭索引覆盖检查。
-- **exclude** 作用于整个扫描。无斜杠的模式按文件或目录名匹配，含斜杠的模式按库内相对路径匹配。模式区分大小写，路径使用正斜杠。
-- 重复段落默认至少 **40** 个字符。**stale_after_days** 默认是 **0**，设为正数即可检查距离上次确认或更新的天数。
+- When `index` is omitted, WikiDoctor uses the first readable entry in this order: `知识索引.md` (knowledge index), `index.md`, `README.md`, `目录.md` (contents), and `首页.md` (home). Set `index = []` to disable index coverage checks.
+- The `exclude` patterns apply to the entire scan. Patterns without a slash match file or directory names. Patterns with a slash match paths relative to the knowledge base root. Matching is case-sensitive and paths use forward slashes.
+- Duplicate paragraphs must contain at least 40 characters by default. Set `stale_after_days` to a positive number to flag records that have exceeded the review interval. The default is `0`.
 
-时间和事实检查使用可读的 Markdown 字段。例如，两页分别记录 **事实.手册状态：已审核** 和 **事实.手册状态：待审核** 时，报告会指出两处记录。**有效至：2026-06-30** 用于判断是否过期，**最后确认：2026-01-15** 可与 **stale_after_days** 配合使用。
+Fact and date checks use explicit fields. If one page says `fact.handbook_status: approved` and another says `fact.handbook_status: pending review`, WikiDoctor flags the different values. Use `expires: 2026-06-30` to check expiry and `last_checked: 2026-01-15` with `stale_after_days` to check when a record is due for review.
 
-## 检查范围
+## Check scope
 
-链接检查支持常见的 Markdown 内联链接、引用式链接、图片链接、百分号编码路径和标题锚点。带索引、README 或概览页的目录可以作为导航入口。外部网址、绝对路径、Obsidian 双括号链接和 HTML 链接超出扫描范围。
+Link checks support common Markdown inline links, reference links, image links, percent-encoded paths, and heading anchors. Directory links can lead to a recognized landing page, such as `index.md` or `README.md`. The scan skips external URLs, absolute paths, Obsidian wiki links, and links written in raw HTML.
 
-内容检查比较显式字段与规范化文本。事实值有差异时，请结合记录日期和适用范围判断。凭据规则覆盖部分常见格式的 UTF-8 文本，Git 检查覆盖当前索引和忽略规则。
+Content checks compare normalized text and explicit fields. Review flagged fact differences in the context of their dates and scope. Credential checks cover selected patterns in UTF-8 text files. Git checks inspect the current index and ignore rules.
 
-## 开发与持续集成
+## Development
 
-[GitHub Actions](.github/workflows/ci.yml) 在 Windows 和 Linux 上安装项目、运行单元测试，并扫描示例知识库。可在本地运行同一套测试。
+Run the tests and scan the example knowledge base from the project root.
 
 ~~~console
 python -m unittest discover -s tests -v
-wikidoctor scan examples/demo --fail-on warning
+python -m wikidoctor scan examples/demo --fail-on warning
 ~~~
+
+The workflow installs the package, runs the tests, and checks the example on Windows and Linux. [GitHub Actions workflow](.github/workflows/ci.yml)
